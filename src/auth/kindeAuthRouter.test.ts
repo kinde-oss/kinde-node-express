@@ -10,6 +10,8 @@ describe("kindeAuthRouter", () => {
 
   describe("handleRegister()", () => {
     const internalClient = getInternalClient();
+    const { register } =
+      internalClient as ClientType<GrantType.AUTHORIZATION_CODE>;
     const registerMock = vi.spyOn(
       internalClient as ClientType<GrantType.AUTHORIZATION_CODE>,
       "register",
@@ -39,10 +41,42 @@ describe("kindeAuthRouter", () => {
       expect(registerMock).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          invitation_code: "inv_123",
-          is_invitation: "true",
+          authUrlParams: { invitation_code: "inv_123", is_invitation: "true" },
         }),
       );
+    });
+
+    it("includes invitation_code and is_invitation in the Kinde registration URL", async () => {
+      registerMock.mockImplementationOnce(register);
+
+      const response = await request(app)
+        .get("/register")
+        .query({ invitation_code: "inv_123" });
+
+      expect(response.status).toBe(302);
+      const kindeURL = new URL(response.headers.location);
+      expect(kindeURL.origin).toBe(mockClientConfig.issuerBaseUrl);
+      expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+      expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+    });
+
+    it("preserves existing authUrlParams in the Kinde registration URL", async () => {
+      registerMock.mockImplementationOnce(register);
+      app.set("query parser", "extended");
+
+      try {
+        const response = await request(app)
+          .get("/register")
+          .query("invitation_code=inv_123&authUrlParams[lang]=fr");
+
+        expect(response.status).toBe(302);
+        const kindeURL = new URL(response.headers.location);
+        expect(kindeURL.searchParams.get("lang")).toBe("fr");
+        expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+        expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+      } finally {
+        app.set("query parser", "simple");
+      }
     });
 
     it("does not forward blank invitation_code for registration flow", async () => {
@@ -56,7 +90,7 @@ describe("kindeAuthRouter", () => {
       expect(response.status).toBe(302);
       expect(registerMock).toHaveBeenCalledWith(
         expect.anything(),
-        expect.not.objectContaining({ invitation_code: expect.anything() }),
+        expect.not.objectContaining({ authUrlParams: expect.anything() }),
       );
     });
 
@@ -72,8 +106,10 @@ describe("kindeAuthRouter", () => {
       expect(registerMock).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          invitation_code: "inv_first",
-          is_invitation: "true",
+          authUrlParams: {
+            invitation_code: "inv_first",
+            is_invitation: "true",
+          },
         }),
       );
     });
@@ -89,7 +125,7 @@ describe("kindeAuthRouter", () => {
       expect(response.status).toBe(302);
       expect(registerMock).toHaveBeenCalledWith(
         expect.anything(),
-        expect.not.objectContaining({ invitation_code: expect.anything() }),
+        expect.not.objectContaining({ authUrlParams: expect.anything() }),
       );
     });
 
@@ -103,6 +139,8 @@ describe("kindeAuthRouter", () => {
   });
   describe("handleLogin()", () => {
     const internalClient = getInternalClient();
+    const { login } =
+      internalClient as ClientType<GrantType.AUTHORIZATION_CODE>;
     const loginMock = vi.spyOn(
       internalClient as ClientType<GrantType.AUTHORIZATION_CODE>,
       "login",
@@ -132,10 +170,42 @@ describe("kindeAuthRouter", () => {
       expect(loginMock).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          invitation_code: "inv_123",
-          is_invitation: "true",
+          authUrlParams: { invitation_code: "inv_123", is_invitation: "true" },
         }),
       );
+    });
+
+    it("includes invitation_code and is_invitation in the Kinde login URL", async () => {
+      loginMock.mockImplementationOnce(login);
+
+      const response = await request(app)
+        .get("/login")
+        .query({ invitation_code: "inv_123" });
+
+      expect(response.status).toBe(302);
+      const kindeURL = new URL(response.headers.location);
+      expect(kindeURL.origin).toBe(mockClientConfig.issuerBaseUrl);
+      expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+      expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+    });
+
+    it("preserves existing authUrlParams in the Kinde login URL", async () => {
+      loginMock.mockImplementationOnce(login);
+      app.set("query parser", "extended");
+
+      try {
+        const response = await request(app)
+          .get("/login")
+          .query("invitation_code=inv_123&authUrlParams[lang]=fr");
+
+        expect(response.status).toBe(302);
+        const kindeURL = new URL(response.headers.location);
+        expect(kindeURL.searchParams.get("lang")).toBe("fr");
+        expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+        expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+      } finally {
+        app.set("query parser", "simple");
+      }
     });
 
     it("does not forward blank invitation_code for login flow", async () => {
@@ -149,7 +219,7 @@ describe("kindeAuthRouter", () => {
       expect(response.status).toBe(302);
       expect(loginMock).toHaveBeenCalledWith(
         expect.anything(),
-        expect.not.objectContaining({ invitation_code: expect.anything() }),
+        expect.not.objectContaining({ authUrlParams: expect.anything() }),
       );
     });
 
@@ -165,8 +235,10 @@ describe("kindeAuthRouter", () => {
       expect(loginMock).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          invitation_code: "inv_first",
-          is_invitation: "true",
+          authUrlParams: {
+            invitation_code: "inv_first",
+            is_invitation: "true",
+          },
         }),
       );
     });
@@ -182,7 +254,7 @@ describe("kindeAuthRouter", () => {
       expect(response.status).toBe(302);
       expect(loginMock).toHaveBeenCalledWith(
         expect.anything(),
-        expect.not.objectContaining({ invitation_code: expect.anything() }),
+        expect.not.objectContaining({ authUrlParams: expect.anything() }),
       );
     });
 
