@@ -42,7 +42,8 @@ export const validateQueryParams = (
  * Maps incoming query params for auth flow starts.
  *
  * When a valid `invitation_code` is present, passes it with `is_invitation=true`
- * via `authUrlParams`, as the SDK ignores unknown top-level options.
+ * via `authUrlParams`, as the SDK ignores unknown top-level options. String
+ * entries of an existing `authUrlParams` object are preserved.
  *
  * @param {Request["query"]} requestQuery
  * @returns {Request["query"]}
@@ -66,9 +67,24 @@ const mapAuthFlowQueryParams = (
     return restQuery;
   }
 
+  const authUrlParams: Record<string, string> = {};
+  const { authUrlParams: rawAuthUrlParams } = restQuery;
+  if (
+    rawAuthUrlParams &&
+    typeof rawAuthUrlParams === "object" &&
+    !Array.isArray(rawAuthUrlParams)
+  ) {
+    for (const [key, value] of Object.entries(rawAuthUrlParams)) {
+      if (typeof value === "string") {
+        authUrlParams[key] = value;
+      }
+    }
+  }
+
   return {
     ...restQuery,
     authUrlParams: {
+      ...authUrlParams,
       invitation_code: invitationCode,
       is_invitation: "true",
     },

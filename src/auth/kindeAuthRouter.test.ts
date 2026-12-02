@@ -60,6 +60,25 @@ describe("kindeAuthRouter", () => {
       expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
     });
 
+    it("preserves existing authUrlParams in the Kinde registration URL", async () => {
+      registerMock.mockImplementationOnce(register);
+      app.set("query parser", "extended");
+
+      try {
+        const response = await request(app)
+          .get("/register")
+          .query("invitation_code=inv_123&authUrlParams[lang]=fr");
+
+        expect(response.status).toBe(302);
+        const kindeURL = new URL(response.headers.location);
+        expect(kindeURL.searchParams.get("lang")).toBe("fr");
+        expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+        expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+      } finally {
+        app.set("query parser", "simple");
+      }
+    });
+
     it("does not forward blank invitation_code for registration flow", async () => {
       const registerURL = getMockAuthURL({ start_page: "registration" });
       registerMock.mockResolvedValue(registerURL);
@@ -168,6 +187,25 @@ describe("kindeAuthRouter", () => {
       expect(kindeURL.origin).toBe(mockClientConfig.issuerBaseUrl);
       expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
       expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+    });
+
+    it("preserves existing authUrlParams in the Kinde login URL", async () => {
+      loginMock.mockImplementationOnce(login);
+      app.set("query parser", "extended");
+
+      try {
+        const response = await request(app)
+          .get("/login")
+          .query("invitation_code=inv_123&authUrlParams[lang]=fr");
+
+        expect(response.status).toBe(302);
+        const kindeURL = new URL(response.headers.location);
+        expect(kindeURL.searchParams.get("lang")).toBe("fr");
+        expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+        expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+      } finally {
+        app.set("query parser", "simple");
+      }
     });
 
     it("does not forward blank invitation_code for login flow", async () => {
