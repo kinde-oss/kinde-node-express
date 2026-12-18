@@ -10,6 +10,8 @@ describe("kindeHelpers", () => {
 
   describe("createOrg()", () => {
     const internalClient = getInternalClient();
+    const { createOrg: createOrgImpl } =
+      internalClient as ClientType<GrantType.AUTHORIZATION_CODE>;
     const handleCreateOrgMock = vi.spyOn(
       internalClient as ClientType<GrantType.AUTHORIZATION_CODE>,
       "createOrg",
@@ -33,6 +35,20 @@ describe("kindeHelpers", () => {
       const response = await request(app).get("/create_org");
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(createOrgURL.toString());
+    });
+
+    it("forwards invitation_code when creating an organization", async () => {
+      handleCreateOrgMock.mockImplementationOnce(createOrgImpl);
+
+      const response = await request(app)
+        .get("/create_org")
+        .query({ invitation_code: "inv_123" });
+
+      expect(response.status).toBe(302);
+      const kindeURL = new URL(response.headers.location);
+      expect(kindeURL.searchParams.get("invitation_code")).toBe("inv_123");
+      expect(kindeURL.searchParams.get("is_invitation")).toBe("true");
+      expect(kindeURL.searchParams.get("is_create_org")).toBe("true");
     });
 
     it("raises exception if optional organization code is invalid", async () => {
