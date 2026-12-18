@@ -1,6 +1,6 @@
 import type { ACClient } from "@kinde-oss/kinde-typescript-sdk";
 import type { Request, Response, NextFunction } from "express";
-import { validateQueryParams } from "../auth/index.js";
+import { validateQueryParams, mapAuthFlowQueryParams } from "../auth/index.js";
 import { getInternalClient } from "../setup/index.js";
 
 /**
@@ -24,6 +24,6 @@ export const createOrg = async (
   }
 
   const { createOrg } = getInternalClient() as ACClient;
-  const createOrgURL = await createOrg(req, req.query);
+  const createOrgURL = await createOrg(req, mapAuthFlowQueryParams(req.query));
   res.redirect(createOrgURL.toString());
 };
