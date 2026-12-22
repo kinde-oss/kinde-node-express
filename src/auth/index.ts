@@ -1,7 +1,10 @@
 import { getAuthRouter } from "./kindeAuthRouter.js";
 import type { Express } from "express";
 
-export { validateQueryParams } from "./kindeAuthRouter.js";
+export {
+  validateQueryParams,
+  mapAuthFlowQueryParams,
+} from "./kindeAuthRouter.js";
 
 /**
  * Attaches auth router to provided express instance.

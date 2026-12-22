@@ -48,7 +48,7 @@ export const validateQueryParams = (
  * @param {Request["query"]} requestQuery
  * @returns {Request["query"]}
  */
-const mapAuthFlowQueryParams = (
+export const mapAuthFlowQueryParams = (
   requestQuery: Request["query"],
 ): Request["query"] => {
   const { invitation_code: rawInvitationCode, ...restQuery } = requestQuery;
